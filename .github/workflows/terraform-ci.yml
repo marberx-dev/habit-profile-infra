@@ -33,7 +33,7 @@ jobs:
         with:
           # TODO: replace with your actual role ARN that trusts GitHub OIDC
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: $ {{ secrets.AWS_REGION }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Terraform fmt
         run: terraform fmt -check -recursive
