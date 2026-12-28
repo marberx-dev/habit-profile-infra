@@ -1,0 +1,59 @@
+name: Deploy the habit-profile-infra Terraform code to AWS
+
+on:
+  push:
+    branches: [ 
+      main 
+    ]
+    paths:
+      - 'habit-profile-infra/**.tf'
+      - '.github/workflows/terraform-ci.yml'
+  
+ 
+
+permissions:
+  id-token: write       # required for GitHub OIDC → AWS
+  contents: read        # needed for checkout
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.0
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # TODO: replace with your actual role ARN that trusts GitHub OIDC
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: $ {{ secrets.AWS_REGION }}
+
+      - name: Terraform fmt
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: Terraform plan
+        run: terraform plan -out=tfplan
+
+      - name: Run Checkov (Terraform security scan)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: terraform
+          soft_fail: false  # fail the job on findings
+
+
+      - name : Terraform Apply 
+        run : terraform apply -auto-approve 
